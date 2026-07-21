@@ -1,0 +1,6 @@
+{
+  "name": "Expansion IQ",
+  "description": "Enterprise food service real estate intelligence, dynamic concept modeling, and expansion timeline tracking suite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
