@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ExportLogEntry } from "../types";
+import { useAccessGate } from "../access/AccessGate";
 import { 
   FileJson, FileSpreadsheet, X, Sparkles, Send, Trash2, 
   HelpCircle, ChevronRight, AlertTriangle, BookOpen, 
@@ -20,6 +21,7 @@ export default function ExportExpertDrawer({
   theme,
   activeConceptName 
 }: ExportExpertDrawerProps) {
+  const { requirePaidAccess } = useAccessGate();
   const [logs, setLogs] = useState<ExportLogEntry[]>([]);
   const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
@@ -69,6 +71,7 @@ export default function ExportExpertDrawer({
 
   // Run strategic audit analysis via server endpoint
   const handleAnalyze = async () => {
+    if (!requirePaidAccess("Run an expert expansion audit")) return;
     if (!selectedLog) return;
     setAnalyzing(true);
     setError(null);
@@ -115,6 +118,7 @@ export default function ExportExpertDrawer({
   // Send message to Expert Chat via server endpoint
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!requirePaidAccess("Chat with the expansion expert")) return;
     if (!inputMessage.trim() || !selectedLog || sendingMessage) return;
 
     const userMsg = inputMessage.trim();
@@ -156,6 +160,7 @@ export default function ExportExpertDrawer({
   // Remove a specific log
   const handleDeleteLog = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!requirePaidAccess("Delete an export record")) return;
     const updated = logs.filter(log => log.id !== id);
     setLogs(updated);
     localStorage.setItem("bca_expansion_iq_export_history", JSON.stringify(updated));
@@ -166,6 +171,7 @@ export default function ExportExpertDrawer({
 
   // Copy Analysis to clipboard
   const handleCopyAnalysis = () => {
+    if (!requirePaidAccess("Copy the expert analysis")) return;
     if (!selectedLog?.analysis) return;
     navigator.clipboard.writeText(selectedLog.analysis);
     setCopied(true);
@@ -174,6 +180,7 @@ export default function ExportExpertDrawer({
 
   // Mock a new export directly to populate history if empty
   const handleMockExport = () => {
+    if (!requirePaidAccess("Create a sample export record")) return;
     const timestamp = new Date().toISOString();
     const mockId = `mock_${Date.now()}`;
     const mockEntry: ExportLogEntry = {

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { RestaurantConcept, HospitalityGroup } from "../types";
 import { HOSPITALITY_GROUPS, DEFAULT_CONCEPT } from "../data";
+import { useAccessGate } from "../access/AccessGate";
 import { 
   ResponsiveContainer, 
   BarChart, 
@@ -135,6 +136,7 @@ const CONCEPT_PRESETS: {
 ];
 
 export default function ConceptBuilder({ theme = "dark" }: { theme?: "dark" | "light" }) {
+  const { requirePaidAccess } = useAccessGate();
   const [concept, setConcept] = useState<RestaurantConcept>(() => {
     const saved = localStorage.getItem("bca_real_estate_iq_active_concept") || localStorage.getItem("captain_culinary_active_concept");
     return saved ? JSON.parse(saved) : DEFAULT_CONCEPT;
@@ -299,8 +301,26 @@ export default function ConceptBuilder({ theme = "dark" }: { theme?: "dark" | "l
     }).format(val);
   };
 
+  const gateConceptInteraction = (event: React.SyntheticEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement;
+    const interactive = target.closest("button, input, select, textarea");
+    if (!interactive) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.type === "focus") {
+      (interactive as HTMLElement).blur();
+    }
+    requirePaidAccess("Use the Concept Builder and ROI tools");
+  };
+
   return (
-    <div className="grid grid-cols-12 gap-8" id="concept-modelling-workspace">
+    <div
+      className="grid grid-cols-12 gap-8"
+      id="concept-modelling-workspace"
+      onClickCapture={gateConceptInteraction}
+      onFocusCapture={gateConceptInteraction}
+    >
       {/* Dynamic Saving Toast Notification */}
       {showToast && (
         <div className="fixed top-20 right-4 z-50 bg-[#00c284] text-black text-xs font-bold py-3.5 px-6 rounded-lg shadow-2xl flex items-center gap-2 border border-white/10 animate-fade-in-down">

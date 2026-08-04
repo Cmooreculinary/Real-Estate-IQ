@@ -6,6 +6,11 @@ import ExpansionTimeline from "./components/ExpansionTimeline";
 import WorkstreamDashboard from "./components/WorkstreamDashboard";
 import ExportExpertDrawer from "./components/ExportExpertDrawer";
 import NetworkStatusPopover from "./components/NetworkStatusPopover";
+import { AccessGateProvider, useAccessGate } from "./access/AccessGate";
+import OnboardingDialog, {
+  readOnboardingProfile,
+  shouldOpenOnboarding,
+} from "./onboarding/OnboardingDialog";
 import { DEFAULT_LOCATIONS, INTEL_MODULES } from "./data";
 import { LocationIntel, SubRegionIntel, ExportLogEntry } from "./types";
 
@@ -17,17 +22,36 @@ type ActiveTab =
   | "workstreams";
 
 export default function App() {
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    const saved = localStorage.getItem("bca_real_estate_iq_theme");
+    return (saved as "dark" | "light") || "dark";
+  });
+
+  useEffect(() => {
+    localStorage.setItem("bca_real_estate_iq_theme", theme);
+  }, [theme]);
+
+  return (
+    <AccessGateProvider theme={theme}>
+      <ExpansionIQApp theme={theme} setTheme={setTheme} />
+    </AccessGateProvider>
+  );
+}
+
+function ExpansionIQApp({
+  theme,
+  setTheme,
+}: {
+  theme: "dark" | "light";
+  setTheme: React.Dispatch<React.SetStateAction<"dark" | "light">>;
+}) {
+  const { requirePaidAccess } = useAccessGate();
   const [activeTab, setActiveTab] = useState<ActiveTab>("global-view");
   const [acquisitionCount, setAcquisitionCount] = useState<number>(() => {
     const saved = localStorage.getItem("bca_real_estate_iq_acquisitions_count") || localStorage.getItem("captain_culinary_acquisitions_count");
     return saved ? parseInt(saved, 10) : 0;
   });
   const [notification, setNotification] = useState<string | null>(null);
-  const [theme, setTheme] = useState<"dark" | "light">(() => {
-    const saved = localStorage.getItem("bca_real_estate_iq_theme");
-    return (saved as "dark" | "light") || "dark";
-  });
-
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCityName, setSelectedCityName] = useState<string | null>(null);
   const [locations, setLocations] = useState<LocationIntel[]>(() => {
@@ -41,6 +65,8 @@ export default function App() {
   const [acquiredCityNames, setAcquiredCityNames] = useState<string[]>([]);
   const [showDownloadDropdown, setShowDownloadDropdown] = useState(false);
   const [isExpertDrawerOpen, setIsExpertDrawerOpen] = useState(false);
+  const [isOnboardingOpen, setIsOnboardingOpen] = useState(() => shouldOpenOnboarding());
+  const [onboardingProfile] = useState(() => readOnboardingProfile());
 
   const logExportInHistory = (format: "JSON" | "CSV", fileName: string) => {
     try {
@@ -114,10 +140,6 @@ export default function App() {
     setAcquiredCityNames(acquiredNames);
   }, [acquisitionCount, activeTab]);
 
-  useEffect(() => {
-    localStorage.setItem("bca_real_estate_iq_theme", theme);
-  }, [theme]);
-
   // Live query matching logic
   const query = searchQuery.trim().toLowerCase();
   
@@ -153,6 +175,7 @@ export default function App() {
   }
 
   const handleExecuteAcquisition = (locationName: string) => {
+    if (!requirePaidAccess(`Lock ${locationName}`)) return;
     const nextCount = acquisitionCount + 1;
     setAcquisitionCount(nextCount);
     localStorage.setItem("bca_real_estate_iq_acquisitions_count", nextCount.toString());
@@ -172,6 +195,7 @@ export default function App() {
   };
 
   const handleResetAcquisitions = () => {
+    if (!requirePaidAccess("Clear saved property locks")) return;
     setAcquisitionCount(0);
     localStorage.removeItem("bca_real_estate_iq_acquisitions_count");
     localStorage.removeItem("bca_real_estate_iq_acquisitions_log");
@@ -182,6 +206,7 @@ export default function App() {
   };
 
   const handleExportJSON = () => {
+    if (!requirePaidAccess("Export the JSON expansion report")) return;
     try {
       const logsKey = "bca_real_estate_iq_acquisitions_log";
       const existingLogsRaw = localStorage.getItem(logsKey) || localStorage.getItem("captain_culinary_acquisitions_log");
@@ -241,6 +266,7 @@ export default function App() {
   };
 
   const handleExportCSV = () => {
+    if (!requirePaidAccess("Export the CSV expansion report")) return;
     try {
       const logsKey = "bca_real_estate_iq_acquisitions_log";
       const existingLogsRaw = localStorage.getItem(logsKey) || localStorage.getItem("captain_culinary_acquisitions_log");
@@ -364,7 +390,9 @@ export default function App() {
               <div>
                 <div className="flex items-center gap-1.5 leading-none">
                   <span className={`text-sm font-black uppercase tracking-wider ${theme === "dark" ? "text-white" : "text-[#1c2026]"}`}>Expansion IQ</span>
-                  <button className="bg-red-600 hover:bg-red-700 text-yellow-300 border border-red-500 text-[8px] font-black uppercase px-1.5 py-0.5 rounded leading-none select-none cursor-pointer transition-all duration-200 shadow-xs">PRO PORTAL</button>
+                  <span className="border border-[#EC5B13]/45 bg-[#EC5B13]/10 px-1.5 py-0.5 font-mono text-[8px] font-black uppercase leading-none text-[#EC5B13]">
+                    Guest preview
+                  </span>
                 </div>
                 <span className="text-[10px] font-black uppercase tracking-widest block mt-1 text-orange-500">
                   Enterprise Expansion Suite
@@ -554,6 +582,18 @@ export default function App() {
 
             {/* Top-Right Active Stats metrics */}
             <div className="flex items-center gap-4 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsOnboardingOpen(true)}
+                className={`hidden p-2 text-[10px] font-black uppercase sm:inline-flex items-center gap-1.5 border transition-colors focus:outline-none focus:ring-2 focus:ring-[#EC5B13] ${
+                  theme === "dark"
+                    ? "border-[#EC5B13]/35 bg-[#EC5B13]/8 text-[#EC5B13] hover:border-[#EC5B13]"
+                    : "border-[#EC5B13]/45 bg-[#EC5B13]/5 text-[#b8410a] hover:border-[#EC5B13]"
+                }`}
+              >
+                <span className="material-symbols-outlined !text-[16px]" aria-hidden="true">tune</span>
+                Customize
+              </button>
               {/* Download Report Dropdown */}
               <div className="relative">
                 <button
@@ -711,6 +751,27 @@ export default function App() {
 
       {/* Main Container Wrapper */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex-grow py-8 w-full">
+        {onboardingProfile && (
+          <section className={`mb-6 grid gap-3 border-l-2 border-[#EC5B13] px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center ${
+            theme === "dark" ? "bg-[#141414]" : "bg-white"
+          }`}>
+            <div>
+              <p className="font-mono text-[9px] font-black uppercase text-[#EC5B13]">
+                Customized workspace
+              </p>
+              <p className="text-pretty text-sm font-bold">
+                {onboardingProfile.organizationName} · {onboardingProfile.conceptName} · {onboardingProfile.primaryMarket}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsOnboardingOpen(true)}
+              className="border border-current/20 px-3 py-2 text-xs font-black uppercase hover:border-[#EC5B13] hover:text-[#EC5B13] focus:outline-none focus:ring-2 focus:ring-[#EC5B13]"
+            >
+              Edit setup
+            </button>
+          </section>
+        )}
         {/* Mobile Search Box */}
         <div className="block md:hidden mb-6 relative">
           <div className="relative">
@@ -806,6 +867,11 @@ export default function App() {
         onClose={() => setIsExpertDrawerOpen(false)}
         theme={theme}
         activeConceptName={getActiveConceptName()}
+      />
+      <OnboardingDialog
+        isOpen={isOnboardingOpen}
+        onClose={() => setIsOnboardingOpen(false)}
+        theme={theme}
       />
     </div>
   );

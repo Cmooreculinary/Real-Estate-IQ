@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { WorkstreamItem, LocationIntel } from "../types";
 import { DEFAULT_WORKSTREAMS, DEFAULT_LOCATIONS } from "../data";
+import { useAccessGate } from "../access/AccessGate";
 import { 
   Truck, Plane, Compass, Activity, Sparkles, 
   FileText, Package, Clock, ShieldAlert, ChevronRight, 
@@ -8,6 +9,7 @@ import {
 } from "lucide-react";
 
 export default function WorkstreamDashboard({ theme = "dark" }: { theme?: "dark" | "light" }) {
+  const { requirePaidAccess } = useAccessGate();
   const [workstreams, setWorkstreams] = useState<WorkstreamItem[]>(() => {
     const saved = localStorage.getItem("bca_real_estate_iq_workstreams") || localStorage.getItem("captain_culinary_workstreams");
     return saved ? JSON.parse(saved) : DEFAULT_WORKSTREAMS;
@@ -18,6 +20,7 @@ export default function WorkstreamDashboard({ theme = "dark" }: { theme?: "dark"
   const [dossierCopied, setDossierCopied] = useState<boolean>(false);
 
   const toggleChecklistItem = (wsId: string, itemIdx: number) => {
+    if (!requirePaidAccess("Update a workstream checklist")) return;
     const updated = workstreams.map((ws) => {
       if (ws.id === wsId) {
         // Toggle the subtask (we can store checked indices or simulate calculation)
@@ -68,6 +71,7 @@ export default function WorkstreamDashboard({ theme = "dark" }: { theme?: "dark"
   const [selectedDocketLocation, setSelectedDocketLocation] = useState<LocationIntel | null>(null);
 
   const handleShipDossiers = () => {
+    if (!requirePaidAccess("Build and ship personnel dossiers")) return;
     setShowDossierModal(true);
     setDossierCopied(false);
   };
@@ -780,6 +784,7 @@ export default function WorkstreamDashboard({ theme = "dark" }: { theme?: "dark"
                   </button>
                   <button
                     onClick={() => {
+                      if (!requirePaidAccess("Print the logistics manifest")) return;
                       window.print();
                     }}
                     className="px-4 py-2 bg-[#307de8] hover:bg-[#2563eb] text-white text-xs font-black rounded flex items-center gap-1.5 cursor-pointer shadow"
@@ -869,6 +874,7 @@ export default function WorkstreamDashboard({ theme = "dark" }: { theme?: "dark"
                 </button>
                 <button
                   onClick={() => {
+                    if (!requirePaidAccess("Print and dispatch the onboarding dossier")) return;
                     setDossierCopied(true);
                     setTimeout(() => setDossierCopied(false), 3000);
                     window.print();
