@@ -9,6 +9,7 @@ import {
   Plus, RotateCcw, Sparkles, Map
 } from "lucide-react";
 import * as d3 from "d3";
+import { useAccessGate } from "../access/AccessGate";
 
 interface Props {
   onExecuteAcquisition: (locationName: string) => void;
@@ -23,6 +24,7 @@ export default function GlobalViewMap({
   selectedCityName,
   onSelectCity
 }: Props) {
+  const { requirePaidAccess } = useAccessGate();
   const [locations, setLocations] = useState<LocationIntel[]>(() => {
     try {
       const saved = localStorage.getItem("bca_real_estate_iq_custom_locations");
@@ -80,6 +82,7 @@ export default function GlobalViewMap({
   const [newCityBlueprint, setNewCityBlueprint] = useState<string>("/assets/images/london_tactical_map_1779906715378.png");
 
   const handleResetLocations = () => {
+    if (!requirePaidAccess("Reset the territory database")) return;
     if (confirm("Reset telemetry database back to default system-indexed cities? This will clear all custom added territories.")) {
       setLocations(DEFAULT_LOCATIONS);
       setActiveCityName("Austin, TX (SFC Downtown)");
@@ -91,6 +94,7 @@ export default function GlobalViewMap({
 
   const handleAddCitySubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!requirePaidAccess("Add a custom expansion market")) return;
     const city = newCityName.trim() || "Chicago, IL (Loop Center)";
     const newLoc: LocationIntel = {
       city,
@@ -168,6 +172,7 @@ export default function GlobalViewMap({
   }, [favorites]);
 
   const toggleFavorite = (city: string) => {
+    if (!requirePaidAccess(`Save ${city} as a favorite market`)) return;
     setFavorites((prev) => {
       const isFav = prev.includes(city);
       let updated;
@@ -557,6 +562,7 @@ export default function GlobalViewMap({
   };
 
   const handleAcquire = () => {
+    if (!requirePaidAccess(`Lock ${activeLoc.city} as an acquisition target`)) return;
     onExecuteAcquisition(activeLoc.city);
     triggerFlashNotification(`SUCCESS: Sector Locked! Priority acquisition protocol initiated for: ${activeLoc.city}`);
   };
@@ -588,6 +594,7 @@ export default function GlobalViewMap({
   // Captures clicking coordinates to spawn custom localized simulated targets with high-accuracy spatial zoom correction
   const handleMapClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!addNodeMode) return;
+    if (!requirePaidAccess("Add a custom market intelligence node")) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const xPercent = ((e.clientX - rect.left) / rect.width) * 100;
     const yPercent = ((e.clientY - rect.top) / rect.height) * 100;
