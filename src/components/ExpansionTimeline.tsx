@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { TimelineGate } from "../types";
 import { DEFAULT_TIMELINE_GATES } from "../data";
+import { useAccessGate } from "../access/AccessGate";
 import { 
   Calendar, Clock, Plus, Trash2, Sliders, CheckCircle, 
   AlertTriangle, RotateCcw, HelpCircle, FileText, ChevronRight,
@@ -8,6 +9,7 @@ import {
 } from "lucide-react";
 
 export default function ExpansionTimeline({ theme = "dark" }: { theme?: "dark" | "light" }) {
+  const { requirePaidAccess } = useAccessGate();
   const [gates, setGates] = useState<TimelineGate[]>(() => {
     try {
       const saved = localStorage.getItem("bca_real_estate_iq_gates");
@@ -64,6 +66,7 @@ export default function ExpansionTimeline({ theme = "dark" }: { theme?: "dark" |
   };
 
   const toggleGateCompleted = (id: string) => {
+    if (!requirePaidAccess("Update a timeline milestone")) return;
     const updated = gates.map((g) => {
       if (g.id === id) {
         const nextCompleted = !g.isCompleted;
@@ -80,6 +83,7 @@ export default function ExpansionTimeline({ theme = "dark" }: { theme?: "dark" |
   };
 
   const handleUpdateGateProperty = (id: string, key: keyof TimelineGate, value: any) => {
+    if (!requirePaidAccess("Edit timeline milestone details")) return;
     const updated = gates.map((g) => {
       if (g.id === id) {
         const updatedGate = { ...g, [key]: value };
@@ -110,6 +114,7 @@ export default function ExpansionTimeline({ theme = "dark" }: { theme?: "dark" |
 
   const handleAddMilestone = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!requirePaidAccess("Add a timeline milestone")) return;
     if (!newTitle.trim()) return;
 
     const newGate: TimelineGate = {
@@ -141,6 +146,7 @@ export default function ExpansionTimeline({ theme = "dark" }: { theme?: "dark" |
   };
 
   const handleDeleteGate = (id: string) => {
+    if (!requirePaidAccess("Delete a timeline milestone")) return;
     setGates((prev) => prev.filter((g) => g.id !== id));
     if (selectedGateId === id) {
       setSelectedGateId(null);
@@ -148,6 +154,7 @@ export default function ExpansionTimeline({ theme = "dark" }: { theme?: "dark" |
   };
 
   const handleResetToDefault = () => {
+    if (!requirePaidAccess("Reset the expansion timeline")) return;
     if (confirm("Reset expansion timeline back to standard system-default gates?")) {
       setGates(DEFAULT_TIMELINE_GATES);
       setSelectedGateId("site-design-commitments");
@@ -156,6 +163,7 @@ export default function ExpansionTimeline({ theme = "dark" }: { theme?: "dark" |
   };
 
   const handleExportPackage = () => {
+    if (!requirePaidAccess("Build the expansion package")) return;
     setExporting(true);
     setShowExportModal(true);
     setExportLogs(["[INIT] Securing handshake connection with central database cluster..."]);
@@ -184,6 +192,7 @@ export default function ExpansionTimeline({ theme = "dark" }: { theme?: "dark" |
   };
 
   const handleDownloadCSV = () => {
+    if (!requirePaidAccess("Download the timeline CSV")) return;
     // CSV Header row
     const headers = [
       "Milestone ID",
@@ -329,7 +338,7 @@ export default function ExpansionTimeline({ theme = "dark" }: { theme?: "dark" |
 
           <button
             type="button"
-            onClick={() => setShowAddModal(true)}
+            onClick={() => requirePaidAccess("Add a timeline phase")}
             className="bg-[#307de8] hover:bg-white hover:text-black text-white text-xs font-black px-4 py-2.5 rounded-lg uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-md"
           >
             <Plus size={14} />
