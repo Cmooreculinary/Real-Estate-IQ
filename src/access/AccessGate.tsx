@@ -13,7 +13,7 @@ interface AccessGateProviderProps {
 }
 
 interface AccessPlan {
-  id: "fourteen-day" | "monthly" | "lifetime";
+  id: "fourteen-day" | "monthly" | "one-time";
   name: string;
   price: string;
   cadence: string;
@@ -36,8 +36,8 @@ const PLANS: AccessPlan[] = [
     description: "Ongoing access billed monthly until canceled.",
   },
   {
-    id: "lifetime",
-    name: "Lifetime Purchase",
+    id: "one-time",
+    name: "One-Time Purchase",
     price: "$95",
     cadence: "one-time",
     description: "One purchase for continued access to Expansion IQ.",
